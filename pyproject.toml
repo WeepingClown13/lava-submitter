@@ -1,0 +1,9 @@
+[project]
+name = "lava-submitter"
+version = "0.1.0"
+description = "submit jobs to a LAVA server"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+  "PyYAML>=6.0",
+]
