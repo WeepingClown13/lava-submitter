@@ -6,7 +6,7 @@ Submit jobs to a LAVA server through its XML-RPC API.
 
 ```bash
 
-apt install python3-yaml python3-jinja2
+apt install python3-yaml python3-jinja2 mtools
 
 ```
 
@@ -22,35 +22,30 @@ export LAVA_TOKEN=api-token
 
 ## Submit a job
 
-The CLI uses the bundled template at `src/templates/template.jinja2`.
+The CLI uses the bundled template at `src/templates/template.jinja2`. EFIESP is the
+default input method:
 
 ```bash
 PYTHONPATH=src python3 -m cli \
-  --image https://example.com/Image.gz \
+  --efiesp /path/to/efiesp.bin \
   --device-type glymur-crd \
   --job-name custom-job \
-  --cmdline 'console=ttyMSM0,115200n8 root=/dev/ram rw rootwait' \
-  --ramdisk https://example.com/rootfs.cpio.gz
-
+  --cmdline 'console=ttyMSM0,115200n8 root=/dev/ram rw rootwait'
 ```
 
-## Render a template
+EFIESP contents are extracted with mtools and renamed to the template inputs: `Image.gz`, the mapped DTB filename, and `qclinux_ramfs.cpio.gz`. The image data is copied without unpacking.
 
-The template variables are explicit CLI arguments. The device type selects the DTB
-DTB filename from the backend device-to-DTB map; its URL is derived from the image path. Supported device types are
-`glymur-crd`, `mahua-crd`, `purwa-crd`, and `hamoa-crd`.
+The direct-file workflow remains available with `--input-method direct`:
 
 ```bash
-PYTHONPATH=src python3 -m cli --render \
+PYTHONPATH=src python3 -m cli --input-method direct \
   --image https://example.com/Image.gz \
   --device-type glymur-crd \
-  --job-name my-kselftest-job \
-  --cmdline 'console=ttyMSM0,115200n8 root=/dev/ram rw rootwait' \
-  --ramdisk https://example.com/rootfs.cpio.gz
+  --ramdisk https://example.com/rootfs.cpio.gz \
+  --job-name custom-job
 ```
 
-Use `--render` to inspect the generated YAML. Without it, the rendered mapping is
-submitted to LAVA.
+Use `--render` to print the rendered YAML instead of submitting it.
 
 ## Web form
 

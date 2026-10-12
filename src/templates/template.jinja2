@@ -12,7 +12,7 @@ actions:
         image: artifacts.codelinaro.org/clo-420-qli-registry/kmake-image-ci:ver.1.0
         steps:
         - gunzip Image.gz
-        - mkbootimg --header_version 2 --kernel Image --dtb {{ dtb_name }} --cmdline "{{ cmdline }}" --ramdisk rootfs.cpio.gz --output boot.img
+        - mkbootimg --header_version 2 --kernel Image --dtb {{ dtb_name }} --cmdline "{{ cmdline }}" --ramdisk {{ ramdisk_name }} --output boot.img
     to: downloads
 - deploy:
     images:

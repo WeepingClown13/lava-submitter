@@ -11,14 +11,15 @@ from template import TemplateError
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Render and submit a LAVA job template")
-    parser.add_argument("--image", required=True,
-                        help="URL or path for the kernel image")
+    parser.add_argument("--input-method", choices=("efiesp", "direct"), default="efiesp",
+                        help="input source type")
+    parser.add_argument("--efiesp", help="path to an EFIESP VFAT image")
+    parser.add_argument("--image", help="URL or path for the kernel image")
     parser.add_argument("--device-type", required=True,
                         help="device type used to select the DTB")
     parser.add_argument("--job-name", required=True,
                         help="name for the LAVA job")
-    parser.add_argument("--ramdisk", required=True,
-                        help="URL or path for the ramdisk image")
+    parser.add_argument("--ramdisk", help="URL or path for the ramdisk image")
     parser.add_argument("--cmdline", default="earlycon console=ttyMSM0,115200n8 root=/dev/ram rw rootwait ignore_loglevel clk_ignore_unused pd_ignore_unused fw_devlink=off no_console_suspend",
                         help="kernel command line")
     parser.add_argument("--render", action="store_true",

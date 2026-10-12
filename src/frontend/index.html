@@ -9,17 +9,49 @@
   <main>
     <h1>Render LAVA job</h1>
     <form method="post" action="/render" autocomplete="off">
-      <p><label>Image <span style="color: red" aria-hidden="true">*</span><br><input name="image" type="text" required></label></p>
+      <p><label>Input method<br>
+        <select name="input_method" id="input-method">
+          <option value="efiesp" selected>EFIESP image</option>
+          <option value="direct">Direct file inputs</option>
+        </select>
+      </label></p>
+      <p id="efiesp-field"><label>EFIESP file <span style="color: red" aria-hidden="true">*</span><br><input name="efiesp" type="text"></label></p>
+      <div id="direct-fields" hidden>
+        <p><label>Image <span style="color: red" aria-hidden="true">*</span><br><input name="image" type="text"></label></p>
+        <p><label>Ramdisk <span style="color: red" aria-hidden="true">*</span><br><input name="ramdisk" type="text"></label></p>
+      </div>
       <p><label>Device type <span style="color: red" aria-hidden="true">*</span><br><input name="device_type" type="text" required></label></p>
-      <p><label>Ramdisk <span style="color: red" aria-hidden="true">*</span><br><input name="ramdisk" type="text" required></label></p>
       <p><label>Job name <span style="color: red" aria-hidden="true">*</span><br><input name="job_name" required></label></p>
       <p><label>Cmdline<br><textarea name="cmdline" rows="4" cols="80" placeholder="default: earlycon console=ttyMSM0,115200n8 root=/dev/ram rw rootwait ignore_loglevel clk_ignore_unused pd_ignore_unused fw_devlink=off no_console_suspend"></textarea></label></p>
       <p><label><input name="render" type="checkbox" value="1"> Render only (do not submit)</label></p>
-      <button type="submit">Submit job</button>
+      <button id="submit-button" type="submit">Submit job</button>
     </form>
   </main>
   <script>
-    document.querySelector("form").reset();
+    const form = document.querySelector("form");
+    const method = document.querySelector("#input-method");
+    const efiespField = document.querySelector("#efiesp-field");
+    const directFields = document.querySelector("#direct-fields");
+    const efiespInput = document.querySelector("[name=efiesp]");
+    const imageInput = document.querySelector("[name=image]");
+    const ramdiskInput = document.querySelector("[name=ramdisk]");
+    const renderInput = document.querySelector("[name=render]");
+    const submitButton = document.querySelector("#submit-button");
+
+    function updateInputFields() {
+      const efiesp = method.value === "efiesp";
+      efiespField.hidden = !efiesp;
+      directFields.hidden = efiesp;
+      efiespInput.required = efiesp;
+      imageInput.required = !efiesp;
+      ramdiskInput.required = !efiesp;
+      submitButton.textContent = renderInput.checked ? "Render" : "Submit job";
+    }
+
+    form.reset();
+    method.addEventListener("change", updateInputFields);
+    renderInput.addEventListener("change", updateInputFields);
+    updateInputFields();
   </script>
 </body>
 </html>
