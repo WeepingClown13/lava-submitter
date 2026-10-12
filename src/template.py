@@ -1,0 +1,48 @@
+"""Jinja2 rendering for LAVA job templates."""
+
+from pathlib import Path
+from typing import Any
+
+import yaml
+from jinja2 import Environment, FileSystemLoader, StrictUndefined, TemplateError as JinjaTemplateError
+
+
+class TemplateError(ValueError):
+    """Raised when a LAVA template cannot be rendered or parsed."""
+
+
+def render_template(
+    template_path: str | Path,
+    *,
+    image: str,
+    dtb: str,
+    job_name: str,
+    cmdline: str,
+    ramdisk: str,
+) -> tuple[str, dict[str, Any]]:
+    """Render a Jinja2 template and return both YAML text and its mapping."""
+    path = Path(template_path)
+    try:
+        environment = Environment(
+            loader=FileSystemLoader(str(path.parent)),
+            undefined=StrictUndefined,
+            autoescape=False,
+            keep_trailing_newline=True,
+        )
+        rendered = environment.get_template(path.name).render(
+            image=image,
+            dtb=dtb,
+            job_name=job_name,
+            cmdline=cmdline,
+            ramdisk=ramdisk,
+        )
+    except (OSError, JinjaTemplateError) as exc:
+        raise TemplateError(f"could not render template {path}: {exc}") from exc
+
+    try:
+        job = yaml.safe_load(rendered)
+    except yaml.YAMLError as exc:
+        raise TemplateError(f"rendered template is not valid YAML: {exc}") from exc
+    if not isinstance(job, dict):
+        raise TemplateError("template must contain a YAML mapping")
+    return rendered, job

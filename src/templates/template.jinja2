@@ -1,0 +1,51 @@
+actions:
+- deploy:
+    images:
+      dtb:
+        url: {{ dtb | tojson }}
+      image:
+        url: {{ image | tojson }}
+      ramdisk:
+        compression: gz
+        format: cpio.newc
+        url: {{ ramdisk | tojson }}
+    postprocess:
+      docker:
+        image: ghcr.io/mwasilew/docker-mkbootimage:master
+        steps:
+        - gunzip Image.gz
+        - mkbootimg --header_version 2 --kernel Image --dtb glymur-crd.dtb --cmdline "{{ cmdline }}" --ramdisk rootfs.cpio.gz --output boot.img
+    to: downloads
+- deploy:
+    images:
+      boot:
+        url: downloads://boot.img
+    timeout:
+      minutes: 2
+    to: download
+- boot:
+    failure_retry: 3
+    method: fastboot
+    prompts:
+    - '/ #'
+    timeout:
+      minutes: 10
+    timeouts:
+      auto-login-action:
+        minutes: 5
+      bootloader-commands:
+        minutes: 5
+device_type: glymur-crd
+job_name: {{ job_name | tojson }}
+priority: 20
+timeouts:
+  action:
+    minutes: 10
+  actions:
+    power-off:
+      seconds: 30
+  job:
+    minutes: 30
+  queue:
+    days: 2
+visibility: public
