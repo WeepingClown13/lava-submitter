@@ -16,6 +16,8 @@ def render_template(
     *,
     image: str,
     dtb: str,
+    dtb_name: str,
+    device_type: str,
     job_name: str,
     cmdline: str,
     ramdisk: str,
@@ -32,6 +34,8 @@ def render_template(
         rendered = environment.get_template(path.name).render(
             image=image,
             dtb=dtb,
+            dtb_name=dtb_name,
+            device_type=device_type,
             job_name=job_name,
             cmdline=cmdline,
             ramdisk=ramdisk,

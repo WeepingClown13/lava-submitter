@@ -27,7 +27,7 @@ The CLI uses the bundled template at `src/templates/template.jinja2`.
 ```bash
 PYTHONPATH=src python3 -m cli \
   --image https://example.com/Image.gz \
-  --dtb https://example.com/device.dtb \
+  --device-type glymur-crd \
   --job-name custom-job \
   --cmdline 'console=ttyMSM0,115200n8 root=/dev/ram rw rootwait' \
   --ramdisk https://example.com/rootfs.cpio.gz
@@ -36,13 +36,14 @@ PYTHONPATH=src python3 -m cli \
 
 ## Render a template
 
-The template variables are explicit CLI arguments and map directly to Jinja2
-variables in the bundled template:
+The template variables are explicit CLI arguments. The device type selects the DTB
+DTB filename from the backend device-to-DTB map; its URL is derived from the image path. Supported device types are
+`glymur-crd`, `mahua-crd`, `purwa-crd`, and `hamoa-crd`.
 
 ```bash
 PYTHONPATH=src python3 -m cli --render \
   --image https://example.com/Image.gz \
-  --dtb https://example.com/device.dtb \
+  --device-type glymur-crd \
   --job-name my-kselftest-job \
   --cmdline 'console=ttyMSM0,115200n8 root=/dev/ram rw rootwait' \
   --ramdisk https://example.com/rootfs.cpio.gz

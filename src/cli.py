@@ -13,8 +13,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Render and submit a LAVA job template")
     parser.add_argument("--image", required=True,
                         help="URL or path for the kernel image")
-    parser.add_argument("--dtb", required=True,
-                        help="URL or path for the device tree blob")
+    parser.add_argument("--device-type", required=True,
+                        help="device type used to select the DTB")
     parser.add_argument("--job-name", required=True,
                         help="name for the LAVA job")
     parser.add_argument("--ramdisk", required=True,

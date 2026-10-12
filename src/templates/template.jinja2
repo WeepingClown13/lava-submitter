@@ -6,15 +6,13 @@ actions:
       image:
         url: {{ image | tojson }}
       ramdisk:
-        compression: gz
-        format: cpio.newc
         url: {{ ramdisk | tojson }}
     postprocess:
       docker:
         image: artifacts.codelinaro.org/clo-420-qli-registry/kmake-image-ci:ver.1.0
         steps:
         - gunzip Image.gz
-        - mkbootimg --header_version 2 --kernel Image --dtb glymur-crd.dtb --cmdline "{{ cmdline }}" --ramdisk rootfs.cpio.gz --output boot.img
+        - mkbootimg --header_version 2 --kernel Image --dtb {{ dtb_name }} --cmdline "{{ cmdline }}" --ramdisk rootfs.cpio.gz --output boot.img
     to: downloads
 - deploy:
     images:
@@ -35,7 +33,7 @@ actions:
         minutes: 5
       bootloader-commands:
         minutes: 5
-device_type: glymur-crd
+device_type: {{ device_type | tojson }}
 job_name: {{ job_name | tojson }}
 priority: 20
 timeouts:
