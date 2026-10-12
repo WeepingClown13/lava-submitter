@@ -2,15 +2,11 @@
 
 import argparse
 import sys
-from pathlib import Path
-
 import yaml
 
+from backend import JobParameters
 from client import LavaClient, LavaError
-from template import TemplateError, render_template
-
-
-TEMPLATE_PATH = Path(__file__).resolve().parent / "templates" / "template.jinja2"
+from template import TemplateError
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -33,14 +29,8 @@ def build_parser() -> argparse.ArgumentParser:
 def submit() -> int:
     args = build_parser().parse_args()
     try:
-        rendered, job = render_template(
-            TEMPLATE_PATH,
-            image=args.image,
-            dtb=args.dtb,
-            job_name=args.job_name,
-            cmdline=args.cmdline,
-            ramdisk=args.ramdisk,
-        )
+        parameters = JobParameters.from_mapping(vars(args))
+        rendered, job = parameters.render()
 
         if args.render:
             print(rendered, end="" if rendered.endswith("\n") else "\n")

@@ -51,6 +51,18 @@ PYTHONPATH=src python3 -m cli --render \
 Use `--render` to inspect the generated YAML. Without it, the rendered mapping is
 submitted to LAVA.
 
+## Web form
+
+A small standard-library HTTP server serves a plain HTML form. It uses the same
+`JobParameters` dataclass as the CLI and returns rendered YAML:
+
+```bash
+PYTHONPATH=src python3 -m web --port 8080
+```
+
+Open `http://127.0.0.1:8080/` in a browser. Check **Render only** to preview the YAML;
+otherwise the backend submits the rendered job to LAVA.
+
 ## TODO
 
 - simplify script execution
