@@ -96,14 +96,16 @@ class JobParameters:
         return dtb_path
 
     def _efiesp_inputs(self) -> dict[str, str]:
-        source = Path(self.efiesp).expanduser()
-        if not source.is_file():
-            raise ValueError("EFIESP file does not exist: " + str(source))
+        if shutil.which("scp") is None:
+            raise ValueError("scp is required to fetch the EFIESP image")
         if shutil.which("mcopy") is None:
             raise ValueError("mtools is required: mcopy was not found")
+        if ":" not in self.efiesp or "://" in self.efiesp or "@" in self.efiesp:
+            raise ValueError("EFIESP must be an accessible SCP path such as hostname:/path/efiesp.bin")
 
         workdir = Path(tempfile.mkdtemp(prefix="lava-efiesp-"))
         atexit.register(shutil.rmtree, workdir, ignore_errors=True)
+        source = workdir / "efiesp.bin"
         files = {
             "image": ("/EFI/qclinux/Image", workdir / "Image"),
             "dtb": ("/dtb/default-dtcfg.dtb", workdir / self.dtb_name),
@@ -111,12 +113,32 @@ class JobParameters:
         }
 
         try:
+            self._fetch_efiesp(source)
             for name, (source_path, destination) in files.items():
                 self._mcopy(source, source_path, destination)
+        except FileNotFoundError as exc:
+            shutil.rmtree(workdir, ignore_errors=True)
+            raise ValueError("could not fetch EFIESP with scp: " + str(exc)) from exc
+        except subprocess.TimeoutExpired as exc:
+            shutil.rmtree(workdir, ignore_errors=True)
+            raise ValueError("timed out fetching EFIESP with scp") from exc
         except subprocess.CalledProcessError as exc:
+            shutil.rmtree(workdir, ignore_errors=True)
             detail = (exc.stderr or "").strip()
-            raise ValueError("could not extract EFIESP file" + (": " + detail if detail else "")) from exc
+            raise ValueError("could not fetch or extract EFIESP" + (": " + detail if detail else "")) from exc
+        except ValueError:
+            shutil.rmtree(workdir, ignore_errors=True)
+            raise
         return {name: str(destination) for name, (_, destination) in files.items()}
+
+    def _fetch_efiesp(self, destination: Path) -> None:
+        subprocess.run(
+            ["scp", "--", self.efiesp, str(destination)],
+            check=True,
+            capture_output=True,
+            text=True,
+            timeout=300,
+        )
 
     @staticmethod
     def _mcopy(image: Path, member: str, destination: Path) -> None:

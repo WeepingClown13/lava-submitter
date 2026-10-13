@@ -6,7 +6,7 @@ Submit jobs to a LAVA server through its XML-RPC API.
 
 ```bash
 
-apt install python3-yaml python3-jinja2 mtools
+apt install python3-yaml python3-jinja2 mtools openssh-client
 
 ```
 
@@ -27,13 +27,13 @@ default input method:
 
 ```bash
 PYTHONPATH=src python3 -m cli \
-  --efiesp /path/to/efiesp.bin \
+  --efiesp hostname:/path/to/efiesp.bin \
   --device-type glymur-crd \
   --job-name custom-job \
   --cmdline 'console=ttyMSM0,115200n8 root=/dev/ram rw rootwait'
 ```
 
-EFIESP contents are extracted with mtools and renamed to the template inputs: `Image`, the mapped DTB filename, and `qclinux_ramfs.cpio.gz`. `Image` is the uncompressed kernel image; it is not a gzip archive and is used directly by `mkbootimg`.
+The EFIESP path must be an accessible SCP path such as `hostname:/path/to/efiesp.bin`. The current system user is used automatically. The backend fetches it with `scp` into a temporary directory, then extracts its contents with mtools and renames them to the template inputs: `Image`, the mapped DTB filename, and `qclinux_ramfs.cpio.gz`. `Image` is the uncompressed kernel image; it is not a gzip archive and is used directly by `mkbootimg`.
 
 The expected `efiesp.bin` VFAT layout is:
 

@@ -13,7 +13,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Render and submit a LAVA job template")
     parser.add_argument("--input-method", choices=("efiesp", "direct"), default="efiesp",
                         help="input source type")
-    parser.add_argument("--efiesp", help="path to an EFIESP VFAT image")
+    parser.add_argument("--efiesp", help="remote SCP path to an EFIESP VFAT image")
     parser.add_argument("--image", help="URL or path for the uncompressed kernel Image")
     parser.add_argument("--device-type", required=True,
                         help="device type used to select the DTB")
