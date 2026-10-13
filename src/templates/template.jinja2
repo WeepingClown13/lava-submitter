@@ -11,7 +11,6 @@ actions:
       docker:
         image: artifacts.codelinaro.org/clo-420-qli-registry/kmake-image-ci:ver.1.0
         steps:
-        - gunzip Image.gz
         - mkbootimg --header_version 2 --kernel Image --dtb {{ dtb_name }} --cmdline "{{ cmdline }}" --ramdisk {{ ramdisk_name }} --output boot.img
     to: downloads
 - deploy:
@@ -46,4 +45,4 @@ timeouts:
     minutes: 30
   queue:
     days: 2
-visibility: public
+visibility: personal

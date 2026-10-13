@@ -4,11 +4,12 @@ import argparse
 import html
 import secrets
 import threading
+import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import parse_qs, urlencode, urlparse
+from urllib.parse import parse_qs, unquote, urlencode, urlparse
 
-from backend import JobParameters
+from backend import JobParameters, PreparedJob
 from client import LavaClient, LavaError
 from template import TemplateError
 
@@ -16,6 +17,9 @@ from template import TemplateError
 FRONTEND_PATH = Path(__file__).resolve().parent / "frontend" / "index.html"
 RESULTS = {}
 RESULTS_LOCK = threading.Lock()
+TERMINAL_STATUSES = {
+    "complete", "completed", "finished", "incomplete", "canceled", "cancelled", "failed", "error"
+}
 
 
 def store_result(message="", output="", error=""):
@@ -45,11 +49,77 @@ def page(message="", output="", error="", reset_url=False):
     return content.replace("</main>", result + "</main>")
 
 
+class ArtifactStore:
+    """Keep submitted EFIESP directories available until job completion."""
+
+    def __init__(self):
+        self._items = {}
+        self._lock = threading.Lock()
+
+    def register(self, token, prepared):
+        if prepared.artifact_dir is None:
+            return
+        with self._lock:
+            self._items[token] = prepared
+
+    def file(self, token, filename):
+        with self._lock:
+            prepared = self._items.get(token)
+            if prepared is None or prepared.artifact_dir is None:
+                return None
+            root = prepared.artifact_dir.resolve()
+            candidate = (root / filename).resolve()
+            if candidate.parent != root or not candidate.is_file():
+                return None
+            return candidate
+
+    def cleanup(self, token):
+        with self._lock:
+            prepared = self._items.pop(token, None)
+        if prepared is not None:
+            prepared.cleanup()
+
+    def cleanup_all(self):
+        with self._lock:
+            tokens = list(self._items)
+        for token in tokens:
+            self.cleanup(token)
+
+
+def status_name(status):
+    """Extract a normalized status name from LAVA's XML-RPC response."""
+    if isinstance(status, dict):
+        for key in ("job_status", "status", "state"):
+            if key in status:
+                return status_name(status[key])
+    return str(status).strip().lower()
+
+
+def watch_job(client, job_id, artifact_token, artifacts):
+    """Remove artifacts after LAVA reports a terminal job status."""
+    while True:
+        try:
+            status = status_name(client.job_status(job_id))
+            if status in TERMINAL_STATUSES:
+                artifacts.cleanup(artifact_token)
+                return
+        except LavaError:
+            # Keep the files available while a transient status query fails.
+            pass
+        time.sleep(5)
+
+
 class RenderHandler(BaseHTTPRequestHandler):
-    """Serve the form and process submitted values."""
+    """Serve the form, artifacts, and submitted-job results."""
+
+    artifacts = ArtifactStore()
+    public_url = "http://127.0.0.1:8080"
 
     def do_GET(self):
         parsed = urlparse(self.path)
+        if parsed.path.startswith("/artifacts/"):
+            self._serve_artifact(parsed.path)
+            return
         if parsed.path != "/":
             self.send_error(404)
             return
@@ -58,25 +128,74 @@ class RenderHandler(BaseHTTPRequestHandler):
         message, output, error = take_result(token) if token else ("", "", "")
         self._send(200, page(message, output, error, reset_url=bool(token)).encode())
 
+    def do_HEAD(self):
+        parsed = urlparse(self.path)
+        if parsed.path.startswith("/artifacts/"):
+            self._serve_artifact(parsed.path, head_only=True)
+            return
+        if parsed.path == "/":
+            body = page().encode()
+            self._send(200, b"", "text/html; charset=utf-8", content_length=len(body), head_only=True)
+            return
+        self.send_error(404)
+
+    def _serve_artifact(self, path, head_only=False):
+        parts = path.split("/")
+        if len(parts) != 4 or not parts[2] or not parts[3]:
+            self.send_error(404)
+            return
+        token = unquote(parts[2])
+        filename = unquote(parts[3])
+        artifact = self.artifacts.file(token, filename)
+        if artifact is None:
+            self.send_error(404)
+            return
+        try:
+            size = artifact.stat().st_size
+            body = b"" if head_only else artifact.read_bytes()
+        except OSError:
+            self.send_error(404)
+            return
+        self._send(200, body, "application/octet-stream", content_length=size, head_only=head_only)
+
     def do_POST(self):
         if self.path != "/render":
             self.send_error(404)
             return
 
+        prepared = None
+        artifact_token = None
         try:
             length = int(self.headers.get("Content-Length", "0"))
             raw_form = self.rfile.read(length).decode("utf-8")
             form = parse_qs(raw_form, keep_blank_values=True)
             values = {name: entries[-1] for name, entries in form.items()}
             parameters = JobParameters.from_mapping(values)
-            rendered, job = parameters.render()
 
-            if "render" in form:
-                token = store_result("Rendered YAML", rendered)
+            render_only = "render" in form
+            if render_only:
+                prepared = parameters.prepare()
+                token = store_result("Rendered YAML", prepared.rendered)
+                prepared.cleanup()
             else:
-                job_id = LavaClient.from_environment().submit(job)
+                artifact_token = secrets.token_urlsafe(16)
+                artifact_url = self.public_url.rstrip("/") + "/artifacts/" + artifact_token
+                prepared = parameters.prepare(artifact_url)
+                self.artifacts.register(artifact_token, prepared)
+                job_id = LavaClient.from_environment().submit(prepared.job)
+                if prepared.artifact_dir is not None:
+                    client = LavaClient.from_environment()
+                    threading.Thread(
+                        target=watch_job,
+                        args=(client, job_id, artifact_token, self.artifacts),
+                        daemon=True,
+                    ).start()
                 token = store_result("Job submitted", "LAVA job ID: %s" % job_id)
         except (OSError, LavaError, TemplateError, ValueError) as exc:
+            if artifact_token is not None:
+                self.artifacts.cleanup(artifact_token)
+            elif prepared is not None:
+                prepared.cleanup()
             token = store_result(error=str(exc))
         self._redirect(token)
 
@@ -87,12 +206,16 @@ class RenderHandler(BaseHTTPRequestHandler):
         self.send_header("Content-Length", "0")
         self.end_headers()
 
-    def _send(self, status, body):
+    def _send(self, status, body, content_type="text/html; charset=utf-8", content_length=None, head_only=False):
         self.send_response(status)
-        self.send_header("Content-Type", "text/html; charset=utf-8")
-        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Content-Type", content_type)
+        self.send_header("Content-Length", str(len(body) if content_length is None else content_length))
         self.end_headers()
-        self.wfile.write(body)
+        if not head_only:
+            try:
+                self.wfile.write(body)
+            except (BrokenPipeError, ConnectionResetError):
+                pass
 
     def log_message(self, format_string, *args):
         print("%s - %s" % (self.address_string(), format_string % args))
@@ -102,18 +225,23 @@ def build_parser():
     parser = argparse.ArgumentParser(description="Serve the LAVA job form")
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=8080)
+    parser.add_argument("--public-url", help="base URL reachable by the LAVA server")
     return parser
 
 
 def serve():
     args = build_parser().parse_args()
     server = ThreadingHTTPServer((args.host, args.port), RenderHandler)
+    RenderHandler.public_url = args.public_url or "http://127.0.0.1:%s" % args.port
     print("Serving LAVA form at http://%s:%s/" % (args.host, args.port))
+    if args.public_url:
+        print("Serving job artifacts at %s/artifacts/<job>/" % args.public_url.rstrip("/"))
     try:
         server.serve_forever()
     except KeyboardInterrupt:
         pass
     finally:
+        RenderHandler.artifacts.cleanup_all()
         server.server_close()
 
 

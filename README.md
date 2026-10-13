@@ -33,13 +33,13 @@ PYTHONPATH=src python3 -m cli \
   --cmdline 'console=ttyMSM0,115200n8 root=/dev/ram rw rootwait'
 ```
 
-EFIESP contents are extracted with mtools and renamed to the template inputs: `Image.gz`, the mapped DTB filename, and `qclinux_ramfs.cpio.gz`. The image data is copied without unpacking.
+EFIESP contents are extracted with mtools and renamed to the template inputs: `Image`, the mapped DTB filename, and `qclinux_ramfs.cpio.gz`. `Image` is the uncompressed kernel image; it is not a gzip archive and is used directly by `mkbootimg`.
 
 The direct-file workflow remains available with `--input-method direct`:
 
 ```bash
 PYTHONPATH=src python3 -m cli --input-method direct \
-  --image https://example.com/Image.gz \
+  --image https://example.com/Image \
   --device-type glymur-crd \
   --ramdisk https://example.com/rootfs.cpio.gz \
   --job-name custom-job
@@ -53,10 +53,13 @@ A small standard-library HTTP server serves a plain HTML form. It uses the same
 `JobParameters` dataclass as the CLI and returns rendered YAML:
 
 ```bash
-PYTHONPATH=src python3 -m web --port 8080
+PYTHONPATH=src python3 -m web --host 0.0.0.0 --port 8080 \
+  --public-url http://10.190.104.46:8080
 ```
 
-Open `http://127.0.0.1:8080/` in a browser. Check **Render only** to preview the YAML;
+`--public-url` must be reachable by the LAVA server. EFIESP files are served under
+job-specific URLs and removed after LAVA reports a terminal job status. Open
+`http://10.190.104.46:8080/` in a browser. Check **Render only** to preview the YAML;
 otherwise the backend submits the rendered job to LAVA.
 
 ## TODO

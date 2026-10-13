@@ -72,6 +72,13 @@ class LavaClient:
 
         return cls(**values)
 
+    def job_status(self, job_id: int) -> Any:
+        """Return the current status reported by LAVA for a job."""
+        try:
+            return self._rpc.scheduler.job_status(job_id)
+        except (OSError, xmlrpc.client.Error) as exc:
+            raise LavaError(f"Could not query LAVA job {job_id}: {exc}") from exc
+
     def submit(self, job: str | Mapping[str, Any]) -> int:
         """Submit a YAML string or mapping and return the LAVA job ID."""
 

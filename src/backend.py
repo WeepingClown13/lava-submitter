@@ -21,6 +21,20 @@ DEVICE_DTB_MAP = {
 }
 
 
+@dataclass
+class PreparedJob:
+    """Rendered job and optional temporary artifacts kept for submission."""
+
+    rendered: str
+    job: dict[str, Any]
+    artifact_dir: Path | None = None
+
+    def cleanup(self) -> None:
+        if self.artifact_dir is not None:
+            shutil.rmtree(self.artifact_dir, ignore_errors=True)
+            self.artifact_dir = None
+
+
 @dataclass(frozen=True)
 class JobParameters:
     """Values accepted by the LAVA template."""
@@ -71,8 +85,6 @@ class JobParameters:
 
     @property
     def dtb_name(self) -> str:
-        if self.input_method == "efiesp":
-            return "default-dtcfg.dtb"
         return DEVICE_DTB_MAP[self.device_type]
 
     def _direct_dtb(self) -> str:
@@ -93,7 +105,7 @@ class JobParameters:
         workdir = Path(tempfile.mkdtemp(prefix="lava-efiesp-"))
         atexit.register(shutil.rmtree, workdir, ignore_errors=True)
         files = {
-            "image": ("/EFI/qclinux/Image", workdir / "Image.gz"),
+            "image": ("/EFI/qclinux/Image", workdir / "Image"),
             "dtb": ("/dtb/default-dtcfg.dtb", workdir / self.dtb_name),
             "ramdisk": ("/EFI/qclinux/qclinux_ramfs.cpio.gz", workdir / "qclinux_ramfs.cpio.gz"),
         }
@@ -115,13 +127,24 @@ class JobParameters:
             text=True,
         )
 
-    def render(self) -> tuple[str, dict[str, Any]]:
-        """Prepare inputs and render the bundled template."""
+    def prepare(self, artifact_base_url: str | None = None) -> PreparedJob:
+        """Prepare inputs and render the bundled template.
+
+        When ``artifact_base_url`` is provided, EFIESP files are referenced by
+        HTTP URLs so a remote LAVA server can download them.
+        """
+        artifact_dir = None
         if self.input_method == "efiesp":
             inputs = self._efiesp_inputs()
             image = inputs["image"]
             dtb = inputs["dtb"]
             ramdisk = inputs["ramdisk"]
+            artifact_dir = Path(image).parent
+            if artifact_base_url:
+                base = artifact_base_url.rstrip("/")
+                image = base + "/Image"
+                dtb = base + "/" + self.dtb_name
+                ramdisk = base + "/qclinux_ramfs.cpio.gz"
         else:
             image = self.image
             dtb = self._direct_dtb()
@@ -131,7 +154,7 @@ class JobParameters:
         if not ramdisk_name:
             raise ValueError("could not determine ramdisk filename: " + ramdisk)
 
-        return render_template(
+        rendered, job = render_template(
             TEMPLATE_PATH,
             image=image,
             dtb=dtb,
@@ -142,3 +165,10 @@ class JobParameters:
             ramdisk=ramdisk,
             ramdisk_name=ramdisk_name,
         )
+        return PreparedJob(rendered, job, artifact_dir)
+
+    def render(self) -> tuple[str, dict[str, Any]]:
+        """Render the bundled template without a public artifact URL."""
+        prepared = self.prepare()
+        return prepared.rendered, prepared.job
+
