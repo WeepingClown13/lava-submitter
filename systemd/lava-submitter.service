@@ -1,0 +1,17 @@
+[Unit]
+Description=LAVA submitter web frontend
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/local/mnt/workspace/ai/lava-submitter
+Environment=PYTHONPATH=/local/mnt/workspace/ai/lava-submitter/src
+Environment=PYTHONUNBUFFERED=1
+EnvironmentFile=-%h/.config/lava-submitter/environment
+ExecStart=/usr/bin/python3 -m web --host 0.0.0.0 --port 8080 --public-url http://%H:8080
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target
