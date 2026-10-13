@@ -35,6 +35,21 @@ PYTHONPATH=src python3 -m cli \
 
 EFIESP contents are extracted with mtools and renamed to the template inputs: `Image`, the mapped DTB filename, and `qclinux_ramfs.cpio.gz`. `Image` is the uncompressed kernel image; it is not a gzip archive and is used directly by `mkbootimg`.
 
+The expected `efiesp.bin` VFAT layout is:
+
+```text
+efiesp.bin
+├── EFI/
+│   └── qclinux/
+│       ├── Image
+│       └── qclinux_ramfs.cpio.gz
+└── dtb/
+    └── default-dtcfg.dtb
+```
+
+The DTB is copied to the device-specific mapped name, for example
+`glymur-crd.dtb`, `x1e80100-crd.dtb`, or `x1p42100-crd.dtb`.
+
 The direct-file workflow remains available with `--input-method direct`:
 
 ```bash
