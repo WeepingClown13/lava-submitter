@@ -77,6 +77,34 @@ job-specific URLs and removed after LAVA reports a terminal job status. Open
 `http://10.190.104.46:8080/` in a browser. Check **Render only** to preview the YAML;
 otherwise the backend submits the rendered job to LAVA.
 
+The web form requires the shared token configured through `LAVA_SUBMITTER_TOKEN`.
+For the user service, create `~/.config/lava-submitter/environment` with mode `600`:
+
+```text
+LAVA_SUBMITTER_TOKEN=replace-with-a-shared-secret
+```
+
+Only users who know this token can render or submit jobs through the form.
+
+## User systemd service
+
+The repository includes `systemd/lava-submitter.service`. Update its
+`WorkingDirectory`, `PYTHONPATH`, and public hostname if needed. From the repository
+root, link it directly for the current user:
+
+```bash
+systemctl --user link "$(pwd)/systemd/lava-submitter.service"
+systemctl --user daemon-reload
+systemctl --user enable --now lava-submitter.service
+systemctl --user status lava-submitter.service
+```
+
+View logs with:
+
+```bash
+journalctl --user -u lava-submitter.service -f
+```
+
 ## TODO
 
 - simplify script execution
