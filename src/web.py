@@ -49,6 +49,8 @@ def page(message="", output="", error="", reset_url=False):
         result += "<pre>" + html.escape(output) + "</pre>"
     if reset_url:
         result += '<script>history.replaceState(null, "", "/");</script>'
+    if result:
+        result = '<section id="server-result">' + result + '</section>'
     return content.replace("</main>", result + "</main>")
 
 
@@ -233,6 +235,8 @@ class RenderHandler(BaseHTTPRequestHandler):
     def _send(self, status, body, content_type="text/html; charset=utf-8", content_length=None, head_only=False):
         self.send_response(status)
         self.send_header("Content-Type", content_type)
+        if content_type.startswith("text/html"):
+            self.send_header("Cache-Control", "no-store")
         self.send_header("Content-Length", str(len(body) if content_length is None else content_length))
         self.end_headers()
         if not head_only:

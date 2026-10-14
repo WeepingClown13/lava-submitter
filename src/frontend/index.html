@@ -71,6 +71,8 @@
     form.addEventListener("submit", async function (event) {
       if (!renderInput.checked) return;
       event.preventDefault();
+      const previousResult = document.querySelector("#server-result");
+      if (previousResult) previousResult.remove();
       renderResult.textContent = "Rendering...";
       try {
         const response = await fetch(form.action, {
