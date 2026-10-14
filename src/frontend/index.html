@@ -34,6 +34,8 @@
       <p><label>Cmdline<br><textarea name="cmdline" rows="4" cols="80" placeholder="default: earlycon console=ttyMSM0,115200n8 root=/dev/ram rw rootwait ignore_loglevel clk_ignore_unused pd_ignore_unused fw_devlink=off no_console_suspend"></textarea></label></p>
       <p><label><input name="add_tests" id="add-tests" type="checkbox" value="1"> Add tests</label></p>
       <p id="test-command-field" hidden><label>Test command <span style="color: red" aria-hidden="true">*</span><br><textarea name="test_command" id="test-command" rows="5" cols="80" placeholder="commands to run after boot, one per line"></textarea></label></p>
+      <p><label><input name="add_dispatcher_command" id="add-dispatcher-command" type="checkbox" value="1"> Run dispatcher command after tests</label></p>
+      <p id="dispatcher-command-field" hidden><label>Dispatcher command name <span style="color: red" aria-hidden="true">*</span><br><input name="dispatcher_command" id="dispatcher-command" type="text" placeholder="LAVA command name"></label></p>
       <p><label><input name="render" type="checkbox" value="1"> Render only (do not submit)</label></p>
       <button id="submit-button" type="submit">Submit job</button>
     </form>
@@ -52,6 +54,9 @@
     const addTests = document.querySelector("#add-tests");
     const testCommandField = document.querySelector("#test-command-field");
     const testCommand = document.querySelector("#test-command");
+    const addDispatcherCommand = document.querySelector("#add-dispatcher-command");
+    const dispatcherCommandField = document.querySelector("#dispatcher-command-field");
+    const dispatcherCommand = document.querySelector("#dispatcher-command");
 
     function updateInputFields() {
       const efiesp = method.value === "efiesp";
@@ -63,6 +68,8 @@
       submitButton.textContent = renderInput.checked ? "Render" : "Submit job";
       testCommandField.hidden = !addTests.checked;
       testCommand.required = addTests.checked;
+      dispatcherCommandField.hidden = !addDispatcherCommand.checked;
+      dispatcherCommand.required = addDispatcherCommand.checked;
     }
 
     form.reset();
@@ -100,6 +107,7 @@
     method.addEventListener("change", updateInputFields);
     renderInput.addEventListener("change", updateInputFields);
     addTests.addEventListener("change", updateInputFields);
+    addDispatcherCommand.addEventListener("change", updateInputFields);
     updateInputFields();
   </script>
 </body>

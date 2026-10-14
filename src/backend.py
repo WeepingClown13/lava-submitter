@@ -51,6 +51,7 @@ class JobParameters:
     )
     add_tests: bool = False
     test_command: str = ""
+    dispatcher_command: str = ""
 
     @classmethod
     def from_mapping(cls, values: Mapping[str, Any]) -> "JobParameters":
@@ -79,6 +80,12 @@ class JobParameters:
         test_command = str(values.get("test_command", "")).strip()
         if add_tests and not test_command:
             raise ValueError("test_command is required when tests are enabled")
+        dispatcher_command = str(values.get("dispatcher_command", "")).strip()
+        add_dispatcher_command = str(values.get("add_dispatcher_command", "")).lower() in {"1", "true", "yes", "on"}
+        if add_dispatcher_command and not dispatcher_command:
+            raise ValueError("dispatcher_command is required when dispatcher commands are enabled")
+        if dispatcher_command and not add_dispatcher_command:
+            add_dispatcher_command = True
 
         return cls(
             input_method=input_method,
@@ -90,6 +97,7 @@ class JobParameters:
             cmdline=str(values.get("cmdline") or cls.cmdline),
             add_tests=add_tests,
             test_command=test_command,
+            dispatcher_command=dispatcher_command if add_dispatcher_command else "",
         )
 
     @property
@@ -199,6 +207,7 @@ class JobParameters:
             add_tests=self.add_tests,
             test_command=self.test_command,
             test_commands=test_commands,
+            dispatcher_command=self.dispatcher_command,
         )
         return PreparedJob(rendered, job, artifact_dir)
 

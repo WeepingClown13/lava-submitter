@@ -26,6 +26,8 @@ def build_parser() -> argparse.ArgumentParser:
                         help="include an inline test action")
     parser.add_argument("--test-command",
                         help="command to run when tests are enabled")
+    parser.add_argument("--dispatcher-command",
+                        help="LAVA dispatcher command name to run after tests")
     parser.add_argument("--render", action="store_true",
                         help="print the rendered YAML instead of submitting it")
     return parser

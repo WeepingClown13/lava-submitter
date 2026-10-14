@@ -48,6 +48,10 @@ actions:
           - {{ command | tojson }}
 {% endfor %}
 {% endif %}
+{% if dispatcher_command %}
+- command:
+    name: {{ dispatcher_command | tojson }}
+{% endif %}
 device_type: {{ device_type | tojson }}
 job_name: {{ job_name | tojson }}
 priority: 20

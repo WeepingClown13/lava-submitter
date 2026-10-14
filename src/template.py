@@ -25,6 +25,7 @@ def render_template(
     add_tests: bool,
     test_command: str,
     test_commands: list[str],
+    dispatcher_command: str,
 ) -> tuple[str, dict[str, Any]]:
     """Render a Jinja2 template and return both YAML text and its mapping."""
     path = Path(template_path)
@@ -48,6 +49,7 @@ def render_template(
             add_tests=add_tests,
             test_command=test_command,
             test_commands=test_commands,
+            dispatcher_command=dispatcher_command,
         )
     except (OSError, JinjaTemplateError) as exc:
         raise TemplateError(f"could not render template {path}: {exc}") from exc

@@ -67,6 +67,11 @@ field accepts multiple lines; each non-empty line becomes a separate inline test
 added as a simple inline LAVA test action after boot. If **Add tests**
 is not selected, no custom test action is included.
 
+Select **Run dispatcher command after tests** to add a LAVA `command` action after
+the test action. Enter the command name expected by the LAVA device configuration.
+The submitter passes this name through unchanged; the LAVA dispatcher resolves it
+and runs it on the dispatcher, not on the target device.
+
 ## Web form
 
 A small standard-library HTTP server serves a plain HTML form. It uses the same
