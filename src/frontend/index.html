@@ -37,6 +37,7 @@
       <p><label><input name="render" type="checkbox" value="1"> Render only (do not submit)</label></p>
       <button id="submit-button" type="submit">Submit job</button>
     </form>
+    <section id="render-result" aria-live="polite"></section>
   </main>
   <script>
     const form = document.querySelector("form");
@@ -65,6 +66,35 @@
     }
 
     form.reset();
+    const renderResult = document.querySelector("#render-result");
+
+    form.addEventListener("submit", async function (event) {
+      if (!renderInput.checked) return;
+      event.preventDefault();
+      renderResult.textContent = "Rendering...";
+      try {
+        const response = await fetch(form.action, {
+          method: "POST",
+          headers: {"Accept": "application/json"},
+          body: new URLSearchParams(new FormData(form))
+        });
+        const responseText = await response.text();
+        let result;
+        try {
+          result = JSON.parse(responseText);
+        } catch (parseError) {
+          throw new Error("Backend returned a non-JSON response; restart the web service");
+        }
+        if (!response.ok) throw new Error(result.error || "Render failed");
+        renderResult.textContent = "";
+        const output = document.createElement("pre");
+        output.textContent = result.output;
+        renderResult.appendChild(output);
+      } catch (error) {
+        renderResult.textContent = error.message;
+      }
+    });
+
     method.addEventListener("change", updateInputFields);
     renderInput.addEventListener("change", updateInputFields);
     addTests.addEventListener("change", updateInputFields);

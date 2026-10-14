@@ -2,6 +2,7 @@
 
 import argparse
 import html
+import json
 import hmac
 import os
 import secrets
@@ -168,6 +169,7 @@ class RenderHandler(BaseHTTPRequestHandler):
 
         prepared = None
         artifact_token = None
+        wants_json = "application/json" in self.headers.get("Accept", "")
         try:
             length = int(self.headers.get("Content-Length", "0"))
             raw_form = self.rfile.read(length).decode("utf-8")
@@ -175,15 +177,23 @@ class RenderHandler(BaseHTTPRequestHandler):
             values = {name: entries[-1] for name, entries in form.items()}
             provided_token = values.pop("token", "")
             if not hmac.compare_digest(provided_token, self.auth_token):
-                self._send(403, page(error="Invalid authentication token").encode())
+                if wants_json:
+                    self._send_json(403, {"error": "Invalid authentication token"})
+                else:
+                    self._send(403, page(error="Invalid authentication token").encode())
                 return
             parameters = JobParameters.from_mapping(values)
 
             render_only = "render" in form
             if render_only:
                 prepared = parameters.prepare()
-                token = store_result("Rendered YAML", prepared.rendered)
+                if wants_json:
+                    self._send_json(200, {"message": "Rendered YAML", "output": prepared.rendered})
+                else:
+                    token = store_result("Rendered YAML", prepared.rendered)
+                    self._redirect(token)
                 prepared.cleanup()
+                return
             else:
                 artifact_token = secrets.token_urlsafe(16)
                 artifact_url = self.public_url.rstrip("/") + "/artifacts/" + artifact_token
@@ -203,8 +213,15 @@ class RenderHandler(BaseHTTPRequestHandler):
                 self.artifacts.cleanup(artifact_token)
             elif prepared is not None:
                 prepared.cleanup()
+            if wants_json:
+                self._send_json(400, {"error": str(exc)})
+                return
             token = store_result(error=str(exc))
         self._redirect(token)
+
+    def _send_json(self, status, value):
+        body = json.dumps(value).encode()
+        self._send(status, body, "application/json; charset=utf-8")
 
     def _redirect(self, token):
         location = "/?" + urlencode({"result": token})
