@@ -32,6 +32,8 @@
       </label></p>
       <p><label>Job name <span style="color: red" aria-hidden="true">*</span><br><input name="job_name" required></label></p>
       <p><label>Cmdline<br><textarea name="cmdline" rows="4" cols="80" placeholder="default: earlycon console=ttyMSM0,115200n8 root=/dev/ram rw rootwait ignore_loglevel clk_ignore_unused pd_ignore_unused fw_devlink=off no_console_suspend"></textarea></label></p>
+      <p><label><input name="add_tests" id="add-tests" type="checkbox" value="1"> Add tests</label></p>
+      <p id="test-command-field" hidden><label>Test command <span style="color: red" aria-hidden="true">*</span><br><input name="test_command" id="test-command" type="text" placeholder="command to run after boot"></label></p>
       <p><label><input name="render" type="checkbox" value="1"> Render only (do not submit)</label></p>
       <button id="submit-button" type="submit">Submit job</button>
     </form>
@@ -46,6 +48,9 @@
     const ramdiskInput = document.querySelector("[name=ramdisk]");
     const renderInput = document.querySelector("[name=render]");
     const submitButton = document.querySelector("#submit-button");
+    const addTests = document.querySelector("#add-tests");
+    const testCommandField = document.querySelector("#test-command-field");
+    const testCommand = document.querySelector("#test-command");
 
     function updateInputFields() {
       const efiesp = method.value === "efiesp";
@@ -55,11 +60,14 @@
       imageInput.required = !efiesp;
       ramdiskInput.required = !efiesp;
       submitButton.textContent = renderInput.checked ? "Render" : "Submit job";
+      testCommandField.hidden = !addTests.checked;
+      testCommand.required = addTests.checked;
     }
 
     form.reset();
     method.addEventListener("change", updateInputFields);
     renderInput.addEventListener("change", updateInputFields);
+    addTests.addEventListener("change", updateInputFields);
     updateInputFields();
   </script>
 </body>

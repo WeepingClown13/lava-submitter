@@ -32,6 +32,19 @@ actions:
         minutes: 5
       bootloader-commands:
         minutes: 5
+{% if add_tests %}
+- test:
+    definitions:
+    - from: inline
+      name: custom-inline-test
+      path: inline/custom-inline-test.yaml
+      repository:
+        metadata:
+          format: Lava-Test Test Definition 1.0
+        run:
+          steps:
+          - {{ test_command | tojson }}
+{% endif %}
 device_type: {{ device_type | tojson }}
 job_name: {{ job_name | tojson }}
 priority: 20

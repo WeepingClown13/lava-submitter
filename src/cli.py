@@ -22,6 +22,10 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--ramdisk", help="URL or path for the ramdisk image")
     parser.add_argument("--cmdline", default="earlycon console=ttyMSM0,115200n8 root=/dev/ram rw rootwait ignore_loglevel clk_ignore_unused pd_ignore_unused fw_devlink=off no_console_suspend",
                         help="kernel command line")
+    parser.add_argument("--add-tests", action="store_true",
+                        help="include an inline test action")
+    parser.add_argument("--test-command",
+                        help="command to run when tests are enabled")
     parser.add_argument("--render", action="store_true",
                         help="print the rendered YAML instead of submitting it")
     return parser

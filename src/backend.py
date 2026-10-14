@@ -49,6 +49,8 @@ class JobParameters:
         "earlycon console=ttyMSM0,115200n8 root=/dev/ram rw rootwait "
         "ignore_loglevel clk_ignore_unused pd_ignore_unused fw_devlink=off no_console_suspend"
     )
+    add_tests: bool = False
+    test_command: str = ""
 
     @classmethod
     def from_mapping(cls, values: Mapping[str, Any]) -> "JobParameters":
@@ -73,6 +75,11 @@ class JobParameters:
         if device_type not in DEVICE_DTB_MAP:
             raise ValueError("unsupported device type: " + device_type)
 
+        add_tests = str(values.get("add_tests", "")).lower() in {"1", "true", "yes", "on"}
+        test_command = str(values.get("test_command", "")).strip()
+        if add_tests and not test_command:
+            raise ValueError("test_command is required when tests are enabled")
+
         return cls(
             input_method=input_method,
             device_type=device_type,
@@ -81,6 +88,8 @@ class JobParameters:
             ramdisk=str(values.get("ramdisk", "")),
             efiesp=str(values.get("efiesp", "")),
             cmdline=str(values.get("cmdline") or cls.cmdline),
+            add_tests=add_tests,
+            test_command=test_command,
         )
 
     @property
@@ -186,6 +195,8 @@ class JobParameters:
             cmdline=self.cmdline,
             ramdisk=ramdisk,
             ramdisk_name=ramdisk_name,
+            add_tests=self.add_tests,
+            test_command=self.test_command,
         )
         return PreparedJob(rendered, job, artifact_dir)
 

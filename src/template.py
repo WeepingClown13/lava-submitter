@@ -22,6 +22,8 @@ def render_template(
     cmdline: str,
     ramdisk: str,
     ramdisk_name: str,
+    add_tests: bool,
+    test_command: str,
 ) -> tuple[str, dict[str, Any]]:
     """Render a Jinja2 template and return both YAML text and its mapping."""
     path = Path(template_path)
@@ -31,6 +33,7 @@ def render_template(
             undefined=StrictUndefined,
             autoescape=False,
             keep_trailing_newline=True,
+            trim_blocks=True,
         )
         rendered = environment.get_template(path.name).render(
             image=image,
@@ -41,6 +44,8 @@ def render_template(
             cmdline=cmdline,
             ramdisk=ramdisk,
             ramdisk_name=ramdisk_name,
+            add_tests=add_tests,
+            test_command=test_command,
         )
     except (OSError, JinjaTemplateError) as exc:
         raise TemplateError(f"could not render template {path}: {exc}") from exc
