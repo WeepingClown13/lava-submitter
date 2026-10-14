@@ -2,6 +2,8 @@
 
 import argparse
 import html
+import hmac
+import os
 import secrets
 import threading
 import time
@@ -114,6 +116,7 @@ class RenderHandler(BaseHTTPRequestHandler):
 
     artifacts = ArtifactStore()
     public_url = "http://127.0.0.1:8080"
+    auth_token = ""
 
     def do_GET(self):
         parsed = urlparse(self.path)
@@ -170,6 +173,10 @@ class RenderHandler(BaseHTTPRequestHandler):
             raw_form = self.rfile.read(length).decode("utf-8")
             form = parse_qs(raw_form, keep_blank_values=True)
             values = {name: entries[-1] for name, entries in form.items()}
+            provided_token = values.pop("token", "")
+            if not hmac.compare_digest(provided_token, self.auth_token):
+                self._send(403, page(error="Invalid authentication token").encode())
+                return
             parameters = JobParameters.from_mapping(values)
 
             render_only = "render" in form
@@ -231,7 +238,11 @@ def build_parser():
 
 def serve():
     args = build_parser().parse_args()
+    auth_token = os.environ.get("LAVA_SUBMITTER_TOKEN", "")
+    if not auth_token:
+        raise SystemExit("LAVA_SUBMITTER_TOKEN is required")
     server = ThreadingHTTPServer((args.host, args.port), RenderHandler)
+    RenderHandler.auth_token = auth_token
     RenderHandler.public_url = args.public_url or "http://127.0.0.1:%s" % args.port
     print("Serving LAVA form at http://%s:%s/" % (args.host, args.port))
     if args.public_url:
