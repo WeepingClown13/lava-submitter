@@ -54,7 +54,7 @@ actions:
 {% endif %}
 device_type: {{ device_type | tojson }}
 job_name: {{ job_name | tojson }}
-priority: 20
+priority: 30
 timeouts:
   action:
     minutes: 10
@@ -65,4 +65,4 @@ timeouts:
     minutes: 30
   queue:
     days: 2
-visibility: personal
+visibility: public
