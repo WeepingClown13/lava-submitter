@@ -63,7 +63,8 @@ PYTHONPATH=src python3 -m cli --input-method direct \
 Use `--render` to print the rendered YAML instead of submitting it.
 
 When using the form, select **Add tests** to reveal the test command field. The
-command is added as a simple inline LAVA test action after boot. If **Add tests**
+field accepts multiple lines; each non-empty line becomes a separate inline test step. The command is
+added as a simple inline LAVA test action after boot. If **Add tests**
 is not selected, no custom test action is included.
 
 ## Web form

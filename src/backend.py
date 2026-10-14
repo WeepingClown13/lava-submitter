@@ -184,6 +184,7 @@ class JobParameters:
         ramdisk_name = urlsplit(ramdisk).path.rsplit("/", 1)[-1]
         if not ramdisk_name:
             raise ValueError("could not determine ramdisk filename: " + ramdisk)
+        test_commands = [line.strip() for line in self.test_command.splitlines() if line.strip()]
 
         rendered, job = render_template(
             TEMPLATE_PATH,
@@ -197,6 +198,7 @@ class JobParameters:
             ramdisk_name=ramdisk_name,
             add_tests=self.add_tests,
             test_command=self.test_command,
+            test_commands=test_commands,
         )
         return PreparedJob(rendered, job, artifact_dir)
 

@@ -44,7 +44,9 @@ actions:
           name: custom-inline-test
         run:
           steps:
-          - {{ test_command | tojson }}
+{% for command in test_commands %}
+          - {{ command | tojson }}
+{% endfor %}
 {% endif %}
 device_type: {{ device_type | tojson }}
 job_name: {{ job_name | tojson }}
