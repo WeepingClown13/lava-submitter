@@ -6,6 +6,12 @@ actions:
       image:
         url: {{ image | tojson }}
       ramdisk:
+        compression: gz
+        format: cpio.newc
+{% if add_tests %}
+        overlays:
+          lava: true
+{% endif %}
         url: {{ ramdisk | tojson }}
     postprocess:
       docker:
