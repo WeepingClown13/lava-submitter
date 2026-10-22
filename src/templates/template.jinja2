@@ -6,9 +6,9 @@ actions:
       image:
         url: {{ image | tojson }}
       ramdisk:
+{% if add_tests %}
         compression: gz
         format: cpio.newc
-{% if add_tests %}
         overlays:
           lava: true
 {% endif %}
