@@ -5,8 +5,9 @@ After=network-online.target
 
 [Service]
 Type=simple
-WorkingDirectory=/local/mnt/workspace/ai/lava-submitter
+WorkingDirectory=/local/mnt/workspace/lava-submitter
 Environment=PYTHONUNBUFFERED=1
+Environment=PYTHONPATH=/local/mnt/workspace/lava-submitter/.venv/lib/python3.12/site-packages:/local/mnt/workspace/lava-submitter/src
 EnvironmentFile=-%h/.config/lava-submitter/environment
 ExecStart=/usr/bin/python3 -m web --host 0.0.0.0 --port 8080 --public-url http://%H:8080
 Restart=on-failure
