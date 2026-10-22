@@ -80,10 +80,10 @@ class JobParameters:
             raise ValueError("unsupported device type: " + device_type)
 
         add_tests = str(values.get("add_tests", "")).lower() in {"1", "true", "yes", "on"}
-        test_command = str(values.get("test_command", "")).strip()
+        test_command = str(values.get("test_command") or "").strip()
         if add_tests and not test_command:
             raise ValueError("test_command is required when tests are enabled")
-        dispatcher_command = str(values.get("dispatcher_command", "")).strip()
+        dispatcher_command = str(values.get("dispatcher_command") or "").strip()
         add_dispatcher_command = str(values.get("add_dispatcher_command", "")).lower() in {"1", "true", "yes", "on"}
         if add_dispatcher_command and not dispatcher_command:
             raise ValueError("dispatcher_command is required when dispatcher commands are enabled")
