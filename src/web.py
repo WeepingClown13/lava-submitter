@@ -4,6 +4,7 @@ import argparse
 import html
 import json
 import hmac
+import logging
 import os
 import secrets
 import threading
@@ -13,6 +14,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlencode, urlparse
 
 from backend import JobParameters, PreparedJob
+from kernelci import KernelCIError
 from client import LavaClient, LavaError
 from template import TemplateError
 
@@ -74,7 +76,7 @@ class ArtifactStore:
                 return None
             root = prepared.artifact_dir.resolve()
             candidate = (root / filename).resolve()
-            if candidate.parent != root or not candidate.is_file():
+            if root not in candidate.parents or not candidate.is_file():
                 return None
             return candidate
 
@@ -146,7 +148,7 @@ class RenderHandler(BaseHTTPRequestHandler):
         self.send_error(404)
 
     def _serve_artifact(self, path, head_only=False):
-        parts = path.split("/")
+        parts = path.split("/", 3)
         if len(parts) != 4 or not parts[2] or not parts[3]:
             self.send_error(404)
             return
@@ -210,7 +212,7 @@ class RenderHandler(BaseHTTPRequestHandler):
                         daemon=True,
                     ).start()
                 token = store_result("Job submitted", "LAVA job ID: %s" % job_id)
-        except (OSError, LavaError, TemplateError, ValueError) as exc:
+        except (OSError, KernelCIError, LavaError, TemplateError, ValueError) as exc:
             if artifact_token is not None:
                 self.artifacts.cleanup(artifact_token)
             elif prepared is not None:
@@ -258,6 +260,7 @@ def build_parser():
 
 
 def serve():
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
     args = build_parser().parse_args()
     auth_token = os.environ.get("LAVA_SUBMITTER_TOKEN", "")
     if not auth_token:

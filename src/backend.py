@@ -10,6 +10,7 @@ from typing import Any, Mapping
 from urllib.parse import urlsplit, urlunsplit
 
 from template import render_template
+from kernelci import KernelCIUrlResolver
 
 
 TEMPLATE_PATH = Path(__file__).resolve().parent / "templates" / "template.jinja2"
@@ -19,6 +20,7 @@ DEVICE_DTB_MAP = {
     "purwa-crd": "x1e80100-crd.dtb",
     "hamoa-crd": "x1p42100-crd.dtb",
 }
+KERNELCI_URLS = KernelCIUrlResolver()
 
 
 @dataclass
@@ -28,9 +30,10 @@ class PreparedJob:
     rendered: str
     job: dict[str, Any]
     artifact_dir: Path | None = None
+    cleanup_artifact_dir: bool = True
 
     def cleanup(self) -> None:
-        if self.artifact_dir is not None:
+        if self.artifact_dir is not None and self.cleanup_artifact_dir:
             shutil.rmtree(self.artifact_dir, ignore_errors=True)
             self.artifact_dir = None
 
@@ -57,7 +60,7 @@ class JobParameters:
     def from_mapping(cls, values: Mapping[str, Any]) -> "JobParameters":
         """Build parameters from CLI or HTML form values."""
         input_method = str(values.get("input_method") or "efiesp")
-        if input_method not in {"efiesp", "direct"}:
+        if input_method not in {"efiesp", "direct", "kernelci"}:
             raise ValueError("unsupported input method: " + input_method)
 
         required = ("device_type", "job_name")
@@ -65,7 +68,7 @@ class JobParameters:
         if input_method == "efiesp":
             if not str(values.get("efiesp", "")).strip():
                 missing.append("efiesp")
-        else:
+        elif input_method == "direct":
             for name in ("image", "ramdisk"):
                 if not str(values.get(name, "")).strip():
                     missing.append(name)
@@ -184,14 +187,21 @@ class JobParameters:
                 image = base + "/Image"
                 dtb = base + "/" + self.dtb_name
                 ramdisk = base + "/qclinux_ramfs.cpio.gz"
-        else:
+        elif self.input_method == "direct":
             image = self.image
             dtb = self._direct_dtb()
             ramdisk = self.ramdisk
+        else:
+            urls = KERNELCI_URLS.resolve(self.dtb_name)
+            image = urls["image"]
+            dtb = urls["dtb"]
+            ramdisk = urls["ramdisk"]
 
         ramdisk_name = urlsplit(ramdisk).path.rsplit("/", 1)[-1]
         if not ramdisk_name:
             raise ValueError("could not determine ramdisk filename: " + ramdisk)
+        image_name = urlsplit(image).path.rsplit("/", 1)[-1]
+        image_is_gzipped = image_name.lower().endswith(".gz")
         test_commands = [line.strip() for line in self.test_command.splitlines() if line.strip()]
 
         rendered, job = render_template(
@@ -208,8 +218,10 @@ class JobParameters:
             test_command=self.test_command,
             test_commands=test_commands,
             dispatcher_command=self.dispatcher_command,
+            image_name=image_name,
+            image_is_gzipped=image_is_gzipped,
         )
-        return PreparedJob(rendered, job, artifact_dir)
+        return PreparedJob(rendered, job, artifact_dir, self.input_method != "kernelci")
 
     def render(self) -> tuple[str, dict[str, Any]]:
         """Render the bundled template without a public artifact URL."""

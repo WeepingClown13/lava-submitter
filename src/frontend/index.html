@@ -14,6 +14,7 @@
         <select name="input_method" id="input-method">
           <option value="efiesp" selected>EFIESP image</option>
           <option value="direct">Direct file inputs</option>
+          <option value="kernelci">KernelCI linux-next</option>
         </select>
       </label></p>
       <p id="efiesp-field"><label>EFIESP SCP path <span style="color: red" aria-hidden="true">*</span><br><input name="efiesp" type="text" placeholder="hostname:/path/efiesp.bin"></label></p>
@@ -60,11 +61,12 @@
 
     function updateInputFields() {
       const efiesp = method.value === "efiesp";
+      const kernelci = method.value === "kernelci";
       efiespField.hidden = !efiesp;
-      directFields.hidden = efiesp;
+      directFields.hidden = efiesp || kernelci;
       efiespInput.required = efiesp;
-      imageInput.required = !efiesp;
-      ramdiskInput.required = !efiesp;
+      imageInput.required = !efiesp && !kernelci;
+      ramdiskInput.required = !efiesp && !kernelci;
       submitButton.textContent = renderInput.checked ? "Render" : "Submit job";
       testCommandField.hidden = !addTests.checked;
       testCommand.required = addTests.checked;

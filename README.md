@@ -60,6 +60,17 @@ PYTHONPATH=src python3 -m cli --input-method direct \
   --job-name custom-job
 ```
 
+The `kernelci` workflow uses the latest passing arm64 `gcc-14`
+`defconfig+arm64-chromebook+kselftest` build
+for the linux-next tree, discovered through the installed `kci-dev` library.
+The submitter resolves the `Image` and device DTB URLs and gives those URLs,
+along with the fixed ramdisk URL, directly to LAVA. The fixed ramdisk is
+`https://storage.kernelci.org/images/rootfs/debian/trixie/20260922.0/arm64/rootfs.cpio.gz`.
+
+Select **KernelCI linux-next** in the web form after configuring `kci-dev` and
+the normal LAVA settings. The submitter performs the URL lookup when the job is
+rendered or submitted; LAVA downloads the artifacts itself.
+
 Use `--render` to print the rendered YAML instead of submitting it.
 
 When using the form, select **Add tests** to reveal the test command field. The

@@ -17,6 +17,9 @@ actions:
       docker:
         image: artifacts.codelinaro.org/clo-420-qli-registry/kmake-image-ci:ver.1.0
         steps:
+{% if image_is_gzipped %}
+        - gunzip -f {{ image_name | tojson }}
+{% endif %}
         - mkbootimg --header_version 2 --kernel Image --dtb {{ dtb_name }} --cmdline "{{ cmdline }}" --ramdisk {{ ramdisk_name }} --output boot.img
     to: downloads
 - deploy:

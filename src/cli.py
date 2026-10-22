@@ -1,17 +1,19 @@
 """Command-line interface for lava-submit."""
 
 import argparse
+import logging
 import sys
 import yaml
 
 from backend import JobParameters
 from client import LavaClient, LavaError
 from template import TemplateError
+from kernelci import KernelCIError
 
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Render and submit a LAVA job template")
-    parser.add_argument("--input-method", choices=("efiesp", "direct"), default="efiesp",
+    parser.add_argument("--input-method", choices=("efiesp", "direct", "kernelci"), default="efiesp",
                         help="input source type")
     parser.add_argument("--efiesp", help="remote SCP path to an EFIESP VFAT image")
     parser.add_argument("--image", help="URL or path for the uncompressed kernel Image")
@@ -34,6 +36,7 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def submit() -> int:
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
     args = build_parser().parse_args()
     try:
         parameters = JobParameters.from_mapping(vars(args))
@@ -46,7 +49,7 @@ def submit() -> int:
         client = LavaClient.from_environment()
         job_id = client.submit(job)
         print(job_id)
-    except (OSError, yaml.YAMLError, LavaError, TemplateError, ValueError) as exc:
+    except (OSError, KernelCIError, yaml.YAMLError, LavaError, TemplateError, ValueError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 1
 
