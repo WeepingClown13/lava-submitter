@@ -85,7 +85,7 @@ not a compressed archive.
 Usage:
 
 ```bash
-PYTHONPATH=src python3 -m cli \
+PYTHONPATH=src python3 -m cli efiesp \
   --efiesp hostname:/path/to/efiesp.bin \
   --device-type glymur-crd \
   --job-name custom-job \
@@ -101,7 +101,7 @@ Image, qclinux_ramfs.cpio.gz, and a dtb corresponding to the device-type given c
 Usage:
 
 ```bash
-PYTHONPATH=src python3 -m cli --input-method direct \
+PYTHONPATH=src python3 -m cli direct \
   --direct-path hostname:/artifacts/ \
   --device-type glymur-crd \
   --job-name custom-job
@@ -120,7 +120,7 @@ are not updated frequently. The base is a debian trixie image.
 Usage:
 
 ```bash
-PYTHONPATH=src python3 -m cli --input-method kernelci \
+PYTHONPATH=src python3 -m cli kernelci \
   --device-type glymur-crd \
   --job-name custom-job
 ```

@@ -12,28 +12,36 @@ from kernelci import KernelCIError
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(description="Render and submit a LAVA job template")
-    parser.add_argument("--input-method", choices=("efiesp", "direct", "kernelci"), default="efiesp",
-                        help="input source type")
-    parser.add_argument("--efiesp", help="remote SCP path to an EFIESP VFAT image")
-    parser.add_argument("--image", help="SCP path for the uncompressed kernel Image, e.g. hostname:/path/Image")
-    parser.add_argument("--dtb", help="SCP path for the device tree blob, e.g. hostname:/path/device.dtb")
-    parser.add_argument("--direct-path", help="SCP directory path containing Image, the device DTB, and qclinux_ramfs.cpio.gz, e.g. hostname:/path")
-    parser.add_argument("--device-type", required=True,
+    common = argparse.ArgumentParser(add_help=False)
+    common.add_argument("--device-type", required=True,
                         help="device type used to select the DTB")
-    parser.add_argument("--job-name", required=True,
+    common.add_argument("--job-name", required=True,
                         help="name for the LAVA job")
-    parser.add_argument("--ramdisk", help="URL or path for the ramdisk image")
-    parser.add_argument("--cmdline", default="earlycon console=ttyMSM0,115200n8 root=/dev/ram rw rootwait ignore_loglevel clk_ignore_unused pd_ignore_unused fw_devlink=off no_console_suspend",
+    common.add_argument("--cmdline", default="earlycon console=ttyMSM0,115200n8 root=/dev/ram rw rootwait ignore_loglevel clk_ignore_unused pd_ignore_unused fw_devlink=off no_console_suspend",
                         help="kernel command line")
-    parser.add_argument("--add-tests", action="store_true",
+    common.add_argument("--add-tests", action="store_true",
                         help="include an inline test action")
-    parser.add_argument("--test-command",
+    common.add_argument("--test-command",
                         help="command to run when tests are enabled")
-    parser.add_argument("--dispatcher-command",
+    common.add_argument("--dispatcher-command",
                         help="LAVA dispatcher command name to run after tests")
-    parser.add_argument("--render", action="store_true",
+    common.add_argument("--render", action="store_true",
                         help="print the rendered YAML instead of submitting it")
+
+    parser = argparse.ArgumentParser(description="Render and submit a LAVA job template")
+    workflows = parser.add_subparsers(dest="input_method", required=True, metavar="WORKFLOW")
+
+    efiesp = workflows.add_parser("efiesp", parents=[common], help="use an EFIESP VFAT image")
+    efiesp.add_argument("--efiesp", required=True, help="remote SCP path to an EFIESP VFAT image")
+
+    direct = workflows.add_parser("direct", parents=[common], help="use individually fetched boot artifacts")
+    direct_inputs = direct.add_mutually_exclusive_group()
+    direct_inputs.add_argument("--direct-path", help="SCP directory path containing Image, the device DTB, and qclinux_ramfs.cpio.gz, e.g. hostname:/path")
+    direct_inputs.add_argument("--image", help="SCP path for the uncompressed kernel Image, e.g. hostname:/path/Image")
+    direct.add_argument("--dtb", help="SCP path for the device tree blob, e.g. hostname:/path/device.dtb")
+    direct.add_argument("--ramdisk", help="SCP path for qclinux_ramfs.cpio.gz, e.g. hostname:/path/qclinux_ramfs.cpio.gz")
+
+    workflows.add_parser("kernelci", parents=[common], help="use artifacts from KernelCI")
     return parser
 
 
