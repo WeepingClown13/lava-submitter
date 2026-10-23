@@ -17,8 +17,8 @@ TEMPLATE_PATH = Path(__file__).resolve().parent / "templates" / "template.jinja2
 DEVICE_DTB_MAP = {
     "glymur-crd": "glymur-crd.dtb",
     "mahua-crd": "mahua-crd.dtb",
-    "purwa-crd": "x1e80100-crd.dtb",
-    "hamoa-crd": "x1p42100-crd.dtb",
+    "hamoa-crd": "x1e80100-crd.dtb",
+    "purwa-crd": "x1p42100-crd.dtb",
 }
 KERNELCI_URLS = KernelCIUrlResolver()
 
