@@ -19,8 +19,17 @@
       </label></p>
       <p id="efiesp-field"><label>EFIESP SCP path <span style="color: red" aria-hidden="true">*</span><br><input name="efiesp" type="text" placeholder="hostname:/path/efiesp.bin"></label></p>
       <div id="direct-fields" hidden>
-        <p><label>Image <span style="color: red" aria-hidden="true">*</span><br><input name="image" type="text" placeholder="path or URL to uncompressed Image"></label></p>
-        <p><label>Ramdisk <span style="color: red" aria-hidden="true">*</span><br><input name="ramdisk" type="text"></label></p>
+        <p>Direct input source:</p>
+        <p>
+          <label><input name="direct-source" type="radio" value="path" checked> Common path</label>
+          <label><input name="direct-source" type="radio" value="files"> Individual files</label>
+        </p>
+        <p id="direct-path-field"><label>File path <span style="color: red" aria-hidden="true">*</span><br><input name="direct_path" type="text" placeholder="hostname:path"></label></p>
+        <div id="direct-file-fields" hidden>
+          <p><label>Image <span style="color: red" aria-hidden="true">*</span><br><input name="image" type="text" placeholder="hostname:path"></label></p>
+          <p><label>DTB <span style="color: red" aria-hidden="true">*</span><br><input name="dtb" type="text" placeholder="hostname:path"></label></p>
+          <p><label>Ramdisk <span style="color: red" aria-hidden="true">*</span><br><input name="ramdisk" type="text" placeholder="hostname:path"></label></p>
+        </div>
       </div>
       <p><label>Device type <span style="color: red" aria-hidden="true">*</span><br>
         <select name="device_type" required>
@@ -49,7 +58,12 @@
     const directFields = document.querySelector("#direct-fields");
     const efiespInput = document.querySelector("[name=efiesp]");
     const imageInput = document.querySelector("[name=image]");
+    const dtbInput = document.querySelector("[name=dtb]");
     const ramdiskInput = document.querySelector("[name=ramdisk]");
+    const directPathInput = document.querySelector("[name=direct_path]");
+    const directPathField = document.querySelector("#direct-path-field");
+    const directFileFields = document.querySelector("#direct-file-fields");
+    const directSourceInputs = document.querySelectorAll("[name=direct-source]");
     const renderInput = document.querySelector("[name=render]");
     const submitButton = document.querySelector("#submit-button");
     const addTests = document.querySelector("#add-tests");
@@ -65,8 +79,17 @@
       efiespField.hidden = !efiesp;
       directFields.hidden = efiesp || kernelci;
       efiespInput.required = efiesp;
-      imageInput.required = !efiesp && !kernelci;
-      ramdiskInput.required = !efiesp && !kernelci;
+      const individualFiles = document.querySelector("[name=direct-source]:checked").value === "files";
+      directPathField.hidden = individualFiles;
+      directFileFields.hidden = !individualFiles;
+      directPathInput.disabled = efiesp || kernelci || individualFiles;
+      imageInput.disabled = efiesp || kernelci || !individualFiles;
+      dtbInput.disabled = efiesp || kernelci || !individualFiles;
+      ramdiskInput.disabled = efiesp || kernelci || !individualFiles;
+      directPathInput.required = !efiesp && !kernelci && !individualFiles;
+      imageInput.required = !efiesp && !kernelci && individualFiles;
+      dtbInput.required = !efiesp && !kernelci && individualFiles;
+      ramdiskInput.required = !efiesp && !kernelci && individualFiles;
       submitButton.textContent = renderInput.checked ? "Render" : "Submit job";
       testCommandField.hidden = !addTests.checked;
       testCommand.required = addTests.checked;
@@ -107,6 +130,7 @@
     });
 
     method.addEventListener("change", updateInputFields);
+    directSourceInputs.forEach((input) => input.addEventListener("change", updateInputFields));
     renderInput.addEventListener("change", updateInputFields);
     addTests.addEventListener("change", updateInputFields);
     addDispatcherCommand.addEventListener("change", updateInputFields);

@@ -16,7 +16,9 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--input-method", choices=("efiesp", "direct", "kernelci"), default="efiesp",
                         help="input source type")
     parser.add_argument("--efiesp", help="remote SCP path to an EFIESP VFAT image")
-    parser.add_argument("--image", help="URL or path for the uncompressed kernel Image")
+    parser.add_argument("--image", help="SCP path for the uncompressed kernel Image, e.g. hostname:/path/Image")
+    parser.add_argument("--dtb", help="SCP path for the device tree blob, e.g. hostname:/path/device.dtb")
+    parser.add_argument("--direct-path", help="SCP directory path containing Image, the device DTB, and qclinux_ramfs.cpio.gz, e.g. hostname:/path")
     parser.add_argument("--device-type", required=True,
                         help="device type used to select the DTB")
     parser.add_argument("--job-name", required=True,

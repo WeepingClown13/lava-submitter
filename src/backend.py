@@ -7,7 +7,7 @@ import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Mapping
-from urllib.parse import urlsplit, urlunsplit
+from urllib.parse import urlsplit
 
 from template import render_template
 from kernelci import KernelCIUrlResolver
@@ -45,7 +45,9 @@ class JobParameters:
     input_method: str
     device_type: str
     job_name: str
+    direct_path: str = ""
     image: str = ""
+    dtb: str = ""
     ramdisk: str = ""
     efiesp: str = ""
     cmdline: str = (
@@ -69,9 +71,16 @@ class JobParameters:
             if not str(values.get("efiesp", "")).strip():
                 missing.append("efiesp")
         elif input_method == "direct":
-            for name in ("image", "ramdisk"):
-                if not str(values.get(name, "")).strip():
-                    missing.append(name)
+            direct_path = str(values.get("direct_path") or "").strip()
+            if direct_path:
+                cls._validate_direct_path("direct_path", direct_path)
+            else:
+                for name in ("image", "dtb", "ramdisk"):
+                    value = str(values.get(name, "")).strip()
+                    if not value:
+                        missing.append(name)
+                    else:
+                        cls._validate_direct_path(name, value)
         if missing:
             raise ValueError("missing required values: " + ", ".join(missing))
 
@@ -94,7 +103,9 @@ class JobParameters:
             input_method=input_method,
             device_type=device_type,
             job_name=str(values["job_name"]),
+            direct_path=str(values.get("direct_path", "")).strip(),
             image=str(values.get("image", "")),
+            dtb=str(values.get("dtb", "")),
             ramdisk=str(values.get("ramdisk", "")),
             efiesp=str(values.get("efiesp", "")),
             cmdline=str(values.get("cmdline") or cls.cmdline),
@@ -107,13 +118,24 @@ class JobParameters:
     def dtb_name(self) -> str:
         return DEVICE_DTB_MAP[self.device_type]
 
-    def _direct_dtb(self) -> str:
-        parsed = urlsplit(self.image)
-        directory = parsed.path.rsplit("/", 1)[0]
-        dtb_path = directory + "/" + DEVICE_DTB_MAP[self.device_type] if directory else DEVICE_DTB_MAP[self.device_type]
-        if parsed.scheme or parsed.netloc:
-            return urlunsplit((parsed.scheme, parsed.netloc, dtb_path, "", ""))
-        return dtb_path
+    @staticmethod
+    def _validate_direct_path(name: str, value: str) -> None:
+        """Direct artifacts must be reachable using an SCP-style path."""
+        if "://" in value or ":" not in value:
+            raise ValueError(f"{name} must be an SCP path such as hostname:/path/to/file")
+        hostname, path = value.split(":", 1)
+        if not hostname or not path:
+            raise ValueError(f"{name} must be an SCP path such as hostname:/path/to/file")
+
+    def _direct_inputs(self) -> tuple[str, str, str]:
+        if not self.direct_path:
+            return self.image, self.dtb, self.ramdisk
+        base = self.direct_path.rstrip("/")
+        return (
+            base + "/Image",
+            base + "/" + self.dtb_name,
+            base + "/qclinux_ramfs.cpio.gz",
+        )
 
     def _efiesp_inputs(self) -> dict[str, str]:
         if shutil.which("scp") is None:
@@ -160,6 +182,41 @@ class JobParameters:
             timeout=300,
         )
 
+    def _fetch_direct_inputs(self) -> dict[str, str]:
+        if shutil.which("scp") is None:
+            raise ValueError("scp is required to fetch direct inputs")
+
+        workdir = Path(tempfile.mkdtemp(prefix="lava-direct-"))
+        atexit.register(shutil.rmtree, workdir, ignore_errors=True)
+        sources = self._direct_inputs()
+        files = {
+            "image": (sources[0], workdir / "Image"),
+            "dtb": (sources[1], workdir / self.dtb_name),
+            "ramdisk": (sources[2], workdir / "qclinux_ramfs.cpio.gz"),
+        }
+
+        try:
+            for source, destination in files.values():
+                subprocess.run(
+                    ["scp", "--", source, str(destination)],
+                    check=True,
+                    capture_output=True,
+                    text=True,
+                    timeout=300,
+                )
+        except FileNotFoundError as exc:
+            shutil.rmtree(workdir, ignore_errors=True)
+            raise ValueError("could not fetch direct inputs with scp: " + str(exc)) from exc
+        except subprocess.TimeoutExpired as exc:
+            shutil.rmtree(workdir, ignore_errors=True)
+            raise ValueError("timed out fetching direct inputs with scp") from exc
+        except subprocess.CalledProcessError as exc:
+            shutil.rmtree(workdir, ignore_errors=True)
+            detail = (exc.stderr or "").strip()
+            raise ValueError("could not fetch direct inputs" + (": " + detail if detail else "")) from exc
+
+        return {name: str(destination) for name, (_, destination) in files.items()}
+
     @staticmethod
     def _mcopy(image: Path, member: str, destination: Path) -> None:
         subprocess.run(
@@ -188,9 +245,16 @@ class JobParameters:
                 dtb = base + "/" + self.dtb_name
                 ramdisk = base + "/qclinux_ramfs.cpio.gz"
         elif self.input_method == "direct":
-            image = self.image
-            dtb = self._direct_dtb()
-            ramdisk = self.ramdisk
+            inputs = self._fetch_direct_inputs()
+            image = inputs["image"]
+            dtb = inputs["dtb"]
+            ramdisk = inputs["ramdisk"]
+            artifact_dir = Path(image).parent
+            if artifact_base_url:
+                base = artifact_base_url.rstrip("/")
+                image = base + "/Image"
+                dtb = base + "/" + self.dtb_name
+                ramdisk = base + "/qclinux_ramfs.cpio.gz"
         else:
             urls = KERNELCI_URLS.resolve(self.dtb_name)
             image = urls["image"]

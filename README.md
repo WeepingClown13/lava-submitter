@@ -95,18 +95,19 @@ PYTHONPATH=src python3 -m cli \
 ### direct
 
 Unlike the efiesp workflow which gets a single artifact with everything packed in it, the direct workflow can
-be used to provide files one by one. This workflow also uses scp to fetch them. The correct dtb is expected
-to be placed on the same path as the kernel image.
+be used to provide files one by one. This workflow also uses scp to fetch them. Alternately, a path containing
+Image, qclinux_ramfs.cpio.gz, and a dtb corresponding to the device-type given can be used.
 
 Usage:
 
 ```bash
 PYTHONPATH=src python3 -m cli --input-method direct \
-  --image https://example.com/Image \
+  --direct-path hostname:/artifacts/ \
   --device-type glymur-crd \
-  --ramdisk https://example.com/rootfs.cpio.gz \
   --job-name custom-job
 ```
+
+To provide each file one by one, use `--image`, `--dtb`, and `--ramdisk` instead of `--direct-path`.
 
 ### kernelci
 
