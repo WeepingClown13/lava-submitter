@@ -12,7 +12,7 @@ Follow the steps below to setup and use the service.
 apt install python3-yaml python3-jinja2 mtools openssh-client
 python -m venv .venv
 . .venv/bin/activate
-pip install kci-dev
+pip install -e .
 ```
 
 ## Configure authentication
@@ -31,7 +31,7 @@ hosted interface. This is a simple shared secret string between the user and the
 The lava submitter frontend can be run with:
 
 ```bash
-PYTHONPATH=src python3 -m web --host 0.0.0.0 --port 8080 \
+.venv/bin/lava-web --host 0.0.0.0 --port 8080 \
   --public-url http://hostname:8080
 ```
 
@@ -85,7 +85,7 @@ not a compressed archive.
 Usage:
 
 ```bash
-PYTHONPATH=src python3 -m cli efiesp \
+.venv/bin/lava-submit efiesp \
   --efiesp hostname:/path/to/efiesp.bin \
   --device-type glymur-crd \
   --job-name custom-job \
@@ -101,7 +101,7 @@ Image, qclinux_ramfs.cpio.gz, and a dtb corresponding to the device-type given c
 Usage:
 
 ```bash
-PYTHONPATH=src python3 -m cli direct \
+.venv/bin/lava-submit direct \
   --direct-path hostname:/artifacts/ \
   --device-type glymur-crd \
   --job-name custom-job
@@ -120,7 +120,7 @@ are not updated frequently. The base is a debian trixie image.
 Usage:
 
 ```bash
-PYTHONPATH=src python3 -m cli kernelci \
+.venv/bin/lava-submit kernelci \
   --device-type glymur-crd \
   --job-name custom-job
 ```
@@ -158,19 +158,6 @@ only a single command can be given. This field takes the name, or the dictionary
 dictionary. The equivalent commandline option is `--dispatcher-command`.
 
 Currently the dispatcher commands are run only after post boost tests are run.
-
-## Frontend
-
-
-
-The web form requires the shared token configured through `LAVA_SUBMITTER_TOKEN`.
-For the user service, create `~/.config/lava-submitter/environment` with mode `600`:
-
-```text
-
-```
-
-Only users who know this token can render or submit jobs through the form.
 
 ## User systemd service
 
