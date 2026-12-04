@@ -41,7 +41,7 @@
         </select>
       </label></p>
       <p><label>Job name <span style="color: red" aria-hidden="true">*</span><br><input name="job_name" required></label></p>
-      <p><label>Cmdline<br><textarea name="cmdline" rows="4" cols="80" placeholder="default: earlycon console=ttyMSM0,115200n8 root=/dev/ram rw rootwait ignore_loglevel clk_ignore_unused pd_ignore_unused fw_devlink=off no_console_suspend"></textarea></label></p>
+      <p><label>Cmdline<br><textarea name="cmdline" rows="4" cols="80" placeholder="default: earlycon console=ttyMSM0,115200n8 root=/dev/ram rw rootwait ignore_loglevel fw_devlink=off no_console_suspend"></textarea></label></p>
       <p><label><input name="add_tests" id="add-tests" type="checkbox" value="1"> Add tests</label></p>
       <p id="test-command-field" hidden><label>Test command <span style="color: red" aria-hidden="true">*</span><br><textarea name="test_command" id="test-command" rows="5" cols="80" placeholder="commands to run after boot, one per line"></textarea></label></p>
       <p><label><input name="add_dispatcher_command" id="add-dispatcher-command" type="checkbox" value="1"> Run dispatcher command after tests</label></p>

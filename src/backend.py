@@ -52,7 +52,7 @@ class JobParameters:
     efiesp: str = ""
     cmdline: str = (
         "earlycon console=ttyMSM0,115200n8 root=/dev/ram rw rootwait "
-        "ignore_loglevel clk_ignore_unused pd_ignore_unused fw_devlink=off no_console_suspend"
+        "ignore_loglevel fw_devlink=off no_console_suspend"
     )
     add_tests: bool = False
     test_command: str = ""

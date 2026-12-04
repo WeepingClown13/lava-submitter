@@ -17,7 +17,7 @@ def build_parser() -> argparse.ArgumentParser:
                         help="device type used to select the DTB")
     common.add_argument("--job-name", required=True,
                         help="name for the LAVA job")
-    common.add_argument("--cmdline", default="earlycon console=ttyMSM0,115200n8 root=/dev/ram rw rootwait ignore_loglevel clk_ignore_unused pd_ignore_unused fw_devlink=off no_console_suspend",
+    common.add_argument("--cmdline", default="earlycon console=ttyMSM0,115200n8 root=/dev/ram rw rootwait ignore_loglevel fw_devlink=off no_console_suspend",
                         help="kernel command line")
     common.add_argument("--add-tests", action="store_true",
                         help="include an inline test action")
