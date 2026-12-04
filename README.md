@@ -159,6 +159,29 @@ dictionary. The equivalent commandline option is `--dispatcher-command`.
 
 Currently the dispatcher commands are run only after post boost tests are run.
 
+## Job visibility
+
+By default, subitted jobs are visible to anyone, with a visibility of `public`. This can be controlled using the
+environment variable `LAVA_JOB_VISIBILITY`. The strings `public` and `private` as values to this variable can
+respectively set 'public' and 'personal' visibility levels. Any other value is assumed as a group name and the
+visibility is set to that group, allowing only the members of the specified group to be able to view the job.
+The visibility can be set to multiple groups by providing a comma seperated list of group names. This will be
+something like;
+
+```bash
+LAVA_JOB_VISIBILITY=group1,group2,group3
+```
+
+and this will be rendered in the job definition as;
+
+```jinja2
+visibility:
+  group:
+  - group1
+  - group2
+  - group3
+```
+
 ## User systemd service
 
 The repository includes a systemd service unit file at `systemd/lava-submitter.service`. Update its `WorkingDirectory`,

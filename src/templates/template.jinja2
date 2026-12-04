@@ -74,6 +74,14 @@ timeouts:
     minutes: 30
   queue:
     days: 2
+{% if visibility == "private" %}
+visibility: personal
+{% elif visibility == "public" %}
+visibility: public
+{% else %}
 visibility:
   group:
-    - kernelbdc
+{% for group in visibility %}
+  - {{ group | toJson }}
+{% endfor %}
+{% endif %}

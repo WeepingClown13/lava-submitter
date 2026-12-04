@@ -1,6 +1,7 @@
 """Shared job input model for the CLI and web frontend."""
 
 import atexit
+import os
 import shutil
 import subprocess
 import tempfile
@@ -57,6 +58,7 @@ class JobParameters:
     add_tests: bool = False
     test_command: str = ""
     dispatcher_command: str = ""
+    visibility: str | list = "public"
 
     @classmethod
     def from_mapping(cls, values: Mapping[str, Any]) -> "JobParameters":
@@ -98,6 +100,10 @@ class JobParameters:
             raise ValueError("dispatcher_command is required when dispatcher commands are enabled")
         if dispatcher_command and not add_dispatcher_command:
             add_dispatcher_command = True
+        visibility = os.getenv('LAVA_JOB_VISIBILITY', 'public')
+
+        if ',' in visibility:
+            visibility = visibility.strip().split(',')
 
         return cls(
             input_method=input_method,
@@ -112,6 +118,7 @@ class JobParameters:
             add_tests=add_tests,
             test_command=test_command,
             dispatcher_command=dispatcher_command if add_dispatcher_command else "",
+            visibilty=visibility or "public",
         )
 
     @property
@@ -284,6 +291,7 @@ class JobParameters:
             dispatcher_command=self.dispatcher_command,
             image_name=image_name,
             image_is_gzipped=image_is_gzipped,
+            visibility=self.visibility,
         )
         return PreparedJob(rendered, job, artifact_dir, self.input_method != "kernelci")
 
