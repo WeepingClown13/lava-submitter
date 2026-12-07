@@ -68,6 +68,7 @@ class JobParameters:
         "ignore_loglevel fw_devlink=off no_console_suspend"
     )
     add_tests: bool = False
+    ignore_timeouts: bool = False
     test_command: str = ""
     dispatcher_command: str = ""
     visibility: str | list = "public"
@@ -103,11 +104,15 @@ class JobParameters:
             raise ValueError("unsupported device type: " + device_type)
 
         add_tests = str(values.get("add_tests", "")).lower() in {"1", "true", "yes", "on"}
+        ignore_timeouts = str(values.get("ignore_timeouts", "")).lower() in {"1", "true", "yes", "on"}
         test_command = str(values.get("test_command") or "").strip()
         if add_tests and not test_command:
             raise ValueError("test_command is required when tests are enabled")
         dispatcher_command = str(values.get("dispatcher_command") or "").strip()
         add_dispatcher_command = str(values.get("add_dispatcher_command", "")).lower() in {"1", "true", "yes", "on"}
+        if ignore_timeouts:
+            if not add_dispatcher_command:
+                raise ValueError("--ignore-timeouts should only be used in conjunction with --dispatcher-command")
         if add_dispatcher_command and not dispatcher_command:
             raise ValueError("dispatcher_command is required when dispatcher commands are enabled")
         if dispatcher_command and not add_dispatcher_command:
@@ -128,6 +133,7 @@ class JobParameters:
             efiesp=str(values.get("efiesp", "")),
             cmdline=str(values.get("cmdline") or cls.cmdline),
             add_tests=add_tests,
+            ignore_timeouts=ignore_timeouts,
             test_command=test_command,
             dispatcher_command=dispatcher_command if add_dispatcher_command else "",
             visibility=visibility or "public",
@@ -298,6 +304,7 @@ class JobParameters:
             ramdisk=ramdisk,
             ramdisk_name=ramdisk_name,
             add_tests=self.add_tests,
+            ignore_timeouts=self.ignore_timeouts,
             test_command=self.test_command,
             test_commands=test_commands,
             dispatcher_command=self.dispatcher_command,

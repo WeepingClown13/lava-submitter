@@ -56,6 +56,11 @@ actions:
 {% for command in test_commands %}
           - {{ command | tojson }}
 {% endfor %}
+{% if ignore_timeouts %}
+    timeout:
+      minutes: 3
+      skip: true
+{% endif %}
 {% endif %}
 {% if dispatcher_command %}
 - command:

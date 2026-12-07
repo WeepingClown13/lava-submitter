@@ -19,10 +19,13 @@ def build_parser() -> argparse.ArgumentParser:
                         help="name for the LAVA job")
     common.add_argument("--cmdline", default="earlycon console=ttyMSM0,115200n8 root=/dev/ram rw rootwait ignore_loglevel fw_devlink=off no_console_suspend",
                         help="kernel command line")
-    common.add_argument("--add-tests", action="store_true",
-                        help="include an inline test action")
-    common.add_argument("--test-command",
-                        help="command to run when tests are enabled")
+    test_options = common.add_argument_group("test options")
+    test_options.add_argument("--add-tests", action="store_true",
+                              help="include an inline test action")
+    test_options.add_argument("--ignore-timeouts", action="store_true",
+                              help="ignore timeouts if LAVA cannot bring the test shell back up; requires --dispatcher-command for follow-up (use sparingly)")
+    test_options.add_argument("--test-command",
+                              help="command to run when tests are enabled")
     common.add_argument("--dispatcher-command",
                         help="LAVA dispatcher command name to run after tests")
     common.add_argument("--render", action="store_true",
