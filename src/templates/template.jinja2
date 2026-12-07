@@ -82,6 +82,6 @@ visibility: public
 visibility:
   group:
 {% for group in visibility %}
-  - {{ group | toJson }}
+  - {{ group | tojson }}
 {% endfor %}
 {% endif %}

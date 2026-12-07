@@ -1,6 +1,7 @@
 """Shared job input model for the CLI and web frontend."""
 
 import atexit
+import enum
 import os
 import shutil
 import subprocess
@@ -22,6 +23,17 @@ DEVICE_DTB_MAP = {
     "purwa-crd": "x1p42100-crd.dtb",
 }
 KERNELCI_URLS = KernelCIUrlResolver()
+
+
+class Visibility(enum.StrEnum):
+    '''
+    Visibility for the lava job. This can also be group names, but that is not
+    relevant for this enum usecase. In fact, anything not part of this enum is
+    taken as setting group visibility.
+    '''
+
+    PRIVATE = enum.auto()
+    PUBLIC = enum.auto()
 
 
 @dataclass
@@ -102,7 +114,7 @@ class JobParameters:
             add_dispatcher_command = True
         visibility = os.getenv('LAVA_JOB_VISIBILITY', 'public')
 
-        if ',' in visibility:
+        if visibility not in Visibility:
             visibility = visibility.strip().split(',')
 
         return cls(
@@ -118,7 +130,7 @@ class JobParameters:
             add_tests=add_tests,
             test_command=test_command,
             dispatcher_command=dispatcher_command if add_dispatcher_command else "",
-            visibilty=visibility or "public",
+            visibility=visibility or "public",
         )
 
     @property

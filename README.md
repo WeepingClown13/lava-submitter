@@ -10,7 +10,7 @@ Follow the steps below to setup and use the service.
 
 ```bash
 apt install python3-yaml python3-jinja2 mtools openssh-client
-python -m venv .venv
+python3 -m venv .venv
 . .venv/bin/activate
 pip install -e .
 ```
